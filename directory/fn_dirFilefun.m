@@ -29,28 +29,42 @@ function outputCells = fn_dirFilefun(directoryPath, funcHandle, fileExt)
     fileList = fileList(idx);
     % Initialize output cell array
     outputCells = cell(length(fileList), 1);
-    numOutputs = nargout(funcHandle);  % Determine the number of outputs of the function
-
+    try
+        numOutputs = nargout(funcHandle);  % Determine the number of outputs of the function
+        fnFlag = 1;
+    catch
+        fnFlag =  0; 
+    end 
     % Loop through each file and apply the function
     for k = 1:length(fileList)
         filePath = fullfile(directoryPath, fileList(k).name);  % Full path to the file
         fprintf('Processing file: %s\n', filePath);  % Print current file (optional)
-        
-        % Try applying the function to the file and catch any errors
-        try
-            
-            if numOutputs == 1
-                % If the function has only one output
-                outputCells{k} = funcHandle(filePath);
-            else
-                % If the function has multiple outputs, capture them in a cell array
-                [varargout{1:numOutputs}] = funcHandle(filePath);
-                outputCells{k} = varargout;  % Store outputs as a cell array
+        if fnFlag
+            % Try applying the function to the file and catch any errors
+            try
+                
+                if numOutputs == 1
+                    % If the function has only one output
+                    outputCells{k} = funcHandle(filePath);
+                else
+                    % If the function has multiple outputs, capture them in a cell array
+                    [varargout{1:numOutputs}] = funcHandle(filePath);
+                    outputCells{k} = varargout;  % Store outputs as a cell array
+                end
+            catch
+                % If an error occurs, store an empty cell for this file
+                fprintf('Error processing file: %s. Skipping...\n', filePath);
+                outputCells{k} = {};  % Empty cell to indicate failure
             end
-        catch
-            % If an error occurs, store an empty cell for this file
-            fprintf('Error processing file: %s. Skipping...\n', filePath);
-            outputCells{k} = {};  % Empty cell to indicate failure
+        else
+            disp('Input is not a function.')
+            disp('Checking if input is not a script.')
+            try
+                eval(funcHandle)
+            catch
+                disp('Error - input is not a script.')
+            end 
         end
+
     end
 end
